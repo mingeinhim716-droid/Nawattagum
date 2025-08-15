@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OrgFamily • ระบบสั่งงาน (ล็อกอินจำกัดสถานที่)</title>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--ink:#0f1724;--muted:#5b6680;--brand:#1774ff;--ok:#10b981}
+  *{box-sizing:border-box}body{font-family:Inter,system-ui,Segoe UI,Roboto,"Noto Sans Thai",sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1100px;margin:28px auto;padding:16px}
+  .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--brand),#6ea8ff);display:grid;place-items:center;color:white;font-weight:800}
+  h1{font-size:18px;margin:0}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:16px;margin-top:12px}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;margin-bottom:6px;color:var(--muted)}
+  input[type="text"],input[type="password"],select,textarea{width:100%;padding:10px;border:1px solid #e6e9f2;border-radius:8px;font-size:14px}
+  button{background:var(--brand);color:white;padding:10px 12px;border-radius:8px;border:0;cursor:pointer}
+  .btn-ghost{background:transparent;border:1px solid #e6e9f2;color:var(--ink)}
+  .muted{color:var(--muted);font-size:13px}
+  .small{font-size:13px}
+  .list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  .task{border:1px dashed #eef2ff;padding:10px;border-radius:8px}
+  .success{color:var(--ok);font-weight:700}
+  .danger{color:#ef4444;font-weight:700}
+  .loc-pill{display:inline-block;padding:6px 8px;border-radius:999px;background:#f1f6ff;border:1px solid #e6eeff;margin-right:6px;font-size:13px}
+  footer{margin-top:18px;color:var(--muted);font-size:13px}
+  .row{display:flex;gap:8px;align-items:center}
+  .right{display:flex;flex-direction:column;gap:8px}
+  .log{max-height:220px;overflow:auto;padding:8px;border-radius:8px;border:1px solid #eef2ff;background:#fbfdff;font-size:13px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div class="logo">OF</div>
+        <div>
+          <h1>OrgFamily — ระบบสั่งงาน (ล็อกอินตามสถานที่)</h1>
+          <div class="muted">องค์กรแบบครอบครัว — ตั้งค่า "สถานที่" ที่อนุญาตให้เข้าสู่ระบบได้</div>
+        </div>
+      </header>
+
+      <div class="grid">
+        <!-- LEFT: Login -->
+        <div class="card" style="padding:14px">
+          <h3 style="margin:0 0 8px 0">ล็อกอิน (จำกัดสถานที่)</h3>
+          <div class="muted small">ทดสอบสาธิต: ผู้ใช้/รหัสผ่านเก็บเฉพาะในเครื่อง (local demo).</div>
+
+          <div style="margin-top:12px">
+            <label>ผู้ใช้</label>
+            <input id="username" type="text" placeholder="เช่น ann, bob" autocomplete="username" />
+            <label style="margin-top:8px">รหัสผ่าน</label>
+            <input id="password" type="password" placeholder="รหัสผ่าน" autocomplete="current-password"/>
+            <label style="margin-top:8px">เลือกสถานที่ที่ล็อกอินได้ (สำหรับผู้ใช้บางคน)</label>
+            <select id="locationSelect">
+              <!-- ถูกเติมโดยสคริปต์ -->
+            </select>
+
+            <div style="margin-top:10px" class="row">
+              <button id="signIn">ลงชื่อเข้าใช้</button>
+              <button id="checkLoc" class="btn-ghost">ตรวจสถานที่ปัจจุบัน</button>
+            </div>
+            <div id="loginMsg" style="margin-top:10px" class="muted"></div>
+
+            <hr style="margin:12px 0;border:none;border-top:1px solid #eef2ff" />
+            <div class="muted small">ตั้งค่าสถานที่ (Admin)</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input id="newLocName" type="text" placeholder="ชื่อสถานที่ เช่น สำนักงานใหญ่" />
+              <input id="newLocLat" type="text" placeholder="lat (เช่น 13.736717)" style="width:120px" />
+              <input id="newLocLng" type="text" placeholder="lng (เช่น 100.523186)" style="width:120px" />
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input id="newLocRadius" type="number" placeholder="รัศมีเมตร (เช่น 200)" style="width:160px" />
+              <button id="addLoc" class="btn-ghost">เพิ่มสถานที่</button>
+            </div>
+            <div id="locList" class="list" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Dashboard after login -->
+        <div class="card" id="dashboard" style="display:none;padding:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong id="who"></strong>
+              <div id="where" class="muted small"></div>
+            </div>
+            <div class="row">
+              <div id="sessStatus" class="muted small">สถานะ: ยังไม่ได้ตรวจสถานที่</div>
+              <button id="signOut" class="btn-ghost">ออกจากระบบ</button>
+            </div>
+          </div>
+
+          <hr style="margin:12px 0;border:none;border-top:1px solid #eef2ff" />
+
+          <div style="display:flex;gap:12px">
+            <div style="flex:1">
+              <h4 style="margin:0 0 8px 0">มอบหมายงาน</h4>
+              <label class="small">เลือกผู้รับ</label>
+              <select id="assignee">
+                <!-- เติมโดยสคริปต์ -->
+              </select>
+              <label style="margin-top:8px" class="small">เนื้องาน</label>
+              <textarea id="taskText" rows="3" placeholder="อธิบายงานที่ต้องการมอบหมาย"></textarea>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button id="assign" class="btn">มอบหมายงาน</button>
+                <button id="assignLocal" class="btn-ghost">มอบหมายแบบล็อกสถานที่ (เฉพาะผู้รับที่อยู่ในสถานที่นั้นเท่านั้น)</button>
+              </div>
+
+              <h4 style="margin-top:12px">งานที่มอบหมาย</h4>
+              <div id="tasks" class="list"></div>
+            </div>
+
+            <div style="width:320px">
+              <h4 style="margin:0 0 8px 0">ล็อกสถานที่ที่รับอนุญาต</h4>
+              <div id="allowedForUser" class="muted small">(จะแสดงเมื่อเลือกผู้ใช้)</div>
+              <div style="height:8px"></div>
+              <h4 style="margin-top:12px">บันทึกกิจกรรม</h4>
+              <div id="log" class="log"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <footer class="muted">หมายเหตุ: ตัวอย่างนี้เป็น client-only demo — การใช้งานจริงควรตรวจยืนยันฝั่งเซิร์ฟเวอร์, HTTPS, และระบบยืนยันตัวตนที่ปลอดภัย</footer>
+    </div>
+  </div>
+
+<script>
+/*
+  OrgFamily single-file demo
+  - เก็บข้อมูลตัวอย่าง (users, places) ใน localStorage
+  - ล็อกอินสำเร็จได้เฉพาะเมื่อตรวจสอบสถานที่เป็นหนึ่งใน "สถานที่ที่อนุญาตสำหรับผู้ใช้"
+  - ใช้ Geolocation API เป็นหลัก, ถ้าไม่อนุญาตจะ fallback ไปหา IP geolocation via ipapi.co (optional)
+  - ไม่ใช่ระบบปลอดภัย production — ใช้เป็นตัวอย่าง/PoC เท่านั้น
+*/
+
+/* ---------------- Sample data ---------------- */
+const SAMPLE_USERS = [
+  { username:"ann", password:"1234", display:"Ann (หัวหน้า)", allowedPlaces:["hq","branch-a"] },
+  { username:"bob", password:"abcd", display:"Bob (พนักงาน)", allowedPlaces:["branch-a"] },
+  { username:"chai", password:"chai", display:"Chai (พนักงาน)", allowedPlaces:[] } // ไม่มีสิทธิ์ล็อกอินจากที่ไหน
+];
+
+const LS = (k,v)=> v===undefined ? JSON.parse(localStorage.getItem(k)||"null") : localStorage.setItem(k, JSON.stringify(v));
+
+if(!LS("of_places")) {
+  // two sample locations: "hq" and "branch-a"
+  LS("of_places", {
+    "hq": { id:"hq", name:"สำนักงานใหญ่", lat:13.736717, lng:100.523186, radius:250 },
+    "branch-a": { id:"branch-a", name:"สาขา A (ชิดลม)", lat:13.7445, lng:100.5380, radius:200 }
+  });
+}
+if(!LS("of_users")) LS("of_users", SAMPLE_USERS);
+if(!LS("of_tasks")) LS("of_tasks", []);
+if(!LS("of_log")) LS("of_log", []);
+
+/* ---------------- Helpers ---------------- */
+const byId = id=>document.getElementById(id);
+const places = ()=>LS("of_places") || {};
+const users = ()=>LS("of_users") || [];
+const tasks = ()=>LS("of_tasks") || [];
+const pushLog = (t)=>{ const l=LS("of_log")||[]; l.unshift({t:new Date().toISOString(), msg:t}); LS("of_log", l); renderLog(); }
+
+function haversine(lat1,lon1,lat2,lon2){
+  // return meters
+  const R=6371000;
+  const toRad = x => x*Math.PI/180;
+  const dLat = toRad(lat2-lat1), dLon = toRad(lon2-lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+  const c = 2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R*c;
+}
+
+/* ---------------- UI render ---------------- */
+function renderPlaceList(){
+  const cont = byId("locList"); cont.innerHTML="";
+  const p = places();
+  Object.values(p).forEach(pl=>{
+    const el = document.createElement("div");
+    el.className="task";
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700">${pl.name}</div>
+        <div class="muted small">lat ${pl.lat}, lng ${pl.lng} • รัศมี ${pl.radius} m</div>
+      </div>
+      <div>
+        <button class="btn-ghost" data-id="${pl.id}">ลบ</button>
+      </div>
+    </div>`;
+    el.querySelector("button").addEventListener("click", ()=>{
+      const all=places(); delete all[pl.id]; LS("of_places", all); renderPlaceList(); fillLocationSelect(); pushLog(`ลบสถานที่ ${pl.name}`);
+    });
+    cont.appendChild(el);
+  });
+}
+function fillLocationSelect(){
+  const sel = byId("locationSelect"); sel.innerHTML="";
+  sel.appendChild(new Option("เลือกสถานที่ (ตัวเลือกสำหรับการล็อกอิน)", ""));
+  Object.values(places()).forEach(p=>{
+    sel.appendChild(new Option(p.name, p.id));
+  });
+}
+function renderUsersSelect(){
+  const sel = byId("assignee"); sel.innerHTML="";
+  users().forEach(u=> sel.appendChild(new Option(u.display, u.username)));
+}
+function renderTasks(){
+  const cont = byId("tasks"); cont.innerHTML="";
+  tasks().forEach((t,i)=>{
+    const el = document.createElement("div");
+    el.className="task";
+    el.innerHTML = `<div style="display:flex;justify-content:space-between">
+      <div><strong>${t.title}</strong><div class="muted small">${t.desc}</div></div>
+      <div style="text-align:right">
+        <div class="muted small">to: ${t.assignee}</div>
+        <div class="muted small">${t.when}</div>
+        <div style="margin-top:8px">
+          <button class="btn-ghost" data-i="${i}">ทำเครื่องหมายว่าเสร็จ</button>
+        </div>
+      </div>
+    </div>`;
+    el.querySelector("button").addEventListener("click", ()=>{
+      const all = tasks(); const idx = +event.target.dataset.i;
+      const done = all.splice(idx,1)[0];
+      LS("of_tasks", all); renderTasks(); pushLog(`งาน "${done.title}" ทำสำเร็จโดยระบบ`);
+    });
+    cont.appendChild(el);
+  });
+}
+function renderLog(){
+  const l = LS("of_log")||[]; byId("log").innerHTML = l.slice(0,100).map(x=> `<div><span class="muted small">${new Date(x.t).toLocaleString()}</span><div>${x.msg}</div></div>`).join("<hr style='margin:8px 0;border:none;border-top:1px dashed #eef5ff'/>`);
+}
+function renderAllowedForUser(username){
+  const u = users().find(x=>x.username===username);
+  if(!u) { byId("allowedForUser").textContent="(ไม่พบผู้ใช้)"; return; }
+  const names = u.allowedPlaces.map(id=> (places()[id] && places()[id].name) || id );
+  byId("allowedForUser").innerHTML = names.length ? names.map(n=>`<span class="loc-pill">${n}</span>`).join("") : '<span class="muted">ยังไม่ได้อนุญาตสถานที่ใด</span>';
+}
+
+/* ---------------- Auth & Location logic ---------------- */
+let currentSession = null; // {username, display, placeId, coords}
+
+async function detectLocation() {
+  // Try Geolocation API first
+  try {
+    const pos = await new Promise((resolve, reject)=>{
+      if(!navigator.geolocation) return reject("no geolocation");
+      navigator.geolocation.getCurrentPosition(resolve, err=>reject(err), {enableHighAccuracy:true, timeout:10000});
+    });
+    return {lat: pos.coords.latitude, lng: pos.coords.longitude, method:"geoapi"};
+  } catch(e) {
+    // fallback to IP geolocation
+    try {
+      const res = await fetch("https://ipapi.co/json/"); // public service; may be blocked when offline
+      if(!res.ok) throw "ipapi-fail";
+      const j = await res.json();
+      return {lat: parseFloat(j.latitude), lng: parseFloat(j.longitude), method:"ip"};
+    } catch(err){
+      return null;
+    }
+  }
+}
+
+function checkAllowedPlaceForUser(username, coords){
+  if(!coords) return {ok:false, reason:"ไม่พบพิกัดปัจจุบัน"};
+  const u = users().find(x=>x.username===username);
+  if(!u) return {ok:false, reason:"ผู้ใช้ไม่ถูกต้อง"};
+  const p = places();
+  // check each allowed place for this user
+  for(const pid of u.allowedPlaces){
+    const pl = p[pid];
+    if(!pl) continue;
+    const dist = haversine(coords.lat, coords.lng, pl.lat, pl.lng);
+    if(dist <= pl.radius) return {ok:true, place:pl, dist};
+  }
+  // not within any allowed place
+  return {ok:false, reason:"ตำแหน่งไม่อยู่ในพื้นที่อนุญาต"};
+}
+
+/* ---------------- Event wiring ---------------- */
+byId("addLoc").addEventListener("click", ()=>{
+  const name = byId("newLocName").value.trim();
+  const lat = parseFloat(byId("newLocLat").value);
+  const lng = parseFloat(byId("newLocLng").value);
+  const radius = parseInt(byId("newLocRadius").value) || 200;
+  if(!name || Number.isNaN(lat) || Number.isNaN(lng)) { alert("กรอกชื่อ/พิกัดให้ถูกต้อง"); return; }
+  const id = name.toLowerCase().replace(/\s+/g,"-") + "-" + Math.random().toString(36).slice(2,6);
+  const all = places(); all[id] = {id, name, lat, lng, radius}; LS("of_places", all);
+  renderPlaceList(); fillLocationSelect(); pushLog(`เพิ่มสถานที่ ${name}`);
+  byId("newLocName").value=""; byId("newLocLat").value=""; byId("newLocLng").value=""; byId("newLocRadius").value="";
+});
+
+byId("signIn").addEventListener("click", async ()=>{
+  const username = byId("username").value.trim();
+  const password = byId("password").value;
+  const wantedPlaceId = byId("locationSelect").value || null;
+  const u = users().find(x=>x.username===username && x.password===password);
+  if(!u){ byId("loginMsg").innerHTML = '<span class="danger">ชื่อผู้ใช้/รหัสผ่านไม่ถูกต้อง</span>'; pushLog(`ล็อกอินล้มเหลว: ${username}`); return; }
+
+  byId("loginMsg").textContent = "กำลังตรวจสถานที่...";
+  const coords = await detectLocation();
+  if(!coords){ byId("loginMsg").innerHTML = '<span class="danger">ไม่สามารถตรวจตำแหน่งได้ (ปิดการเข้าถึงตำแหน่งหรือเครือข่ายไม่อนุญาต)</span>'; pushLog(`ล็อกอิน: ${username} — ตรวจตำแหน่งล้มเหลว`); return; }
+
+  // if user selected a place from dropdown (intended), try to verify that place specifically
+  if(wantedPlaceId){
+    const pl = places()[wantedPlaceId];
+    if(!pl){ byId("loginMsg").innerHTML = '<span class="danger">สถานที่ที่เลือกไม่ถูกต้อง</span>'; return; }
+    const d = haversine(coords.lat, coords.lng, pl.lat, pl.lng);
+    if(d <= pl.radius && u.allowedPlaces.includes(wantedPlaceId)) {
+      // success
+      finishLogin(u, pl, coords);
+      return;
+    } else {
+      byId("loginMsg").innerHTML = `<span class="danger">ไม่สามารถล็อกอินจากสถานที่ที่เลือก (ระยะ ${Math.round(d)} m) หรือผู้ใช้ไม่มีสิทธิ์ที่นี่</span>`;
+      pushLog(`ล็อกอินปฏิเสธ: ${username} เลือก ${pl.name} ระยะ ${Math.round(d)}m`);
+      return;
+    }
+  }
+
+  // default: check any allowed place for user
+  const ok = checkAllowedPlaceForUser(username, coords);
+  if(ok.ok){
+    finishLogin(u, ok.place, coords);
+  } else {
+    byId("loginMsg").innerHTML = `<span class="danger">ล็อกอินปฏิเสธ: ${ok.reason}</span>`;
+    pushLog(`ล็อกอินปฏิเสธ: ${username} — ${ok.reason}`);
+  }
+});
+
+async function finishLogin(user, place, coords){
+  currentSession = { username: user.username, display: user.display, placeId: place.id, coords };
+  // simple session in localStorage (demo)
+  LS("of_session", currentSession);
+  byId("loginMsg").innerHTML = `<span class="success">ล็อกอินสำเร็จที่ ${place.name}</span>`;
+  pushLog(`ล็อกอินสำเร็จ: ${user.username} ที่ ${place.name} (${coords.method || 'geo'})`);
+  showDashboard();
+}
+
+byId("checkLoc").addEventListener("click", async ()=>{
+  byId("loginMsg").textContent = "กำลังระบุตำแหน่ง...";
+  const coords = await detectLocation();
+  if(!coords) { byId("loginMsg").innerHTML = '<span class="danger">ไม่สามารถระบุตำแหน่งได้</span>'; return; }
+  // show distances to configured places
+  const p = places();
+  const out = Object.values(p).map(pl=>{
+    const d = Math.round(haversine(coords.lat, coords.lng, pl.lat, pl.lng));
+    return `${pl.name}: ${d} m (รัศมี ${pl.radius}m)`;
+  }).join("<br/>");
+  byId("loginMsg").innerHTML = `<div class="small">ตำแหน่งที่ตรวจได้: lat ${coords.lat.toFixed(5)}, lng ${coords.lng.toFixed(5)} (method: ${coords.method||'geo'})</div><div style="margin-top:8px">${out}</div>`;
+});
+
+byId("signOut").addEventListener("click", ()=>{
+  currentSession = null; LS("of_session", null); document.getElementById("dashboard").style.display="none"; document.querySelector(".grid .card").style.display="block";
+  pushLog("ออกจากระบบ"); byId("loginMsg").textContent = "ออกจากระบบแล้ว";
+});
+
+byId("assign").addEventListener("click", ()=>{
+  const assignee = byId("assignee").value;
+  const desc = byId("taskText").value.trim();
+  if(!assignee || !desc) { alert("เลือกผู้รับและกรอกเนื้องาน"); return; }
+  const all = tasks();
+  all.unshift({ title: desc.slice(0,40), desc, assignee, when: new Date().toLocaleString() });
+  LS("of_tasks", all);
+  byId("taskText").value = ""; renderTasks(); pushLog(`มอบหมายงานให้ ${assignee}: ${desc.slice(0,60)}`);
+});
+
+byId("assignLocal").addEventListener("click", async ()=>{
+  // assign only if assignee currently within allowed place configured for them
+  const assignee = byId("assignee").value;
+  const desc = byId("taskText").value.trim();
+  if(!assignee || !desc) { alert("เลือกผู้รับและกรอกเนื้องาน"); return; }
+  const coords = await detectLocation();
+  if(!coords){ alert("ไม่สามารถตรวจตำแหน่งปัจจุบันได้ (ต้องอนุญาตการเข้าถึงตำแหน่ง)"); return; }
+  // check assignee allowed places and whether their allowed place contains current coords
+  const u = users().find(x=>x.username===assignee);
+  if(!u){ alert("ผู้รับไม่ถูกต้อง"); return; }
+  const p = places();
+  const matching = u.allowedPlaces.find(pid=>{
+    const pl = p[pid];
+    if(!pl) return false;
+    return haversine(coords.lat, coords.lng, pl.lat, pl.lng) <= pl.radius;
+  });
+  if(!matching){ alert("ผู้รับไม่ได้อยู่ในสถานที่อนุญาต ณ ปัจจุบัน — ไม่สามารถมอบหมายแบบล็อกสถานที่ได้"); pushLog(`พยายามมอบหมายแบบล็อกสถานที่ให้ ${assignee} แต่ไม่ตรงสถานที่`); return; }
+  const all = tasks(); all.unshift({ title: desc.slice(0,40), desc, assignee, when: new Date().toLocaleString() });
+  LS("of_tasks", all); renderTasks(); pushLog(`มอบหมาย (ล็อกสถานที่) ให้ ${assignee}: ${desc.slice(0,60)}`);
+});
+
+/* ---------------- On load ---------------- */
+function showDashboard(){
+  document.querySelector(".grid .card").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+  const sess = currentSession || LS("of_session");
+  if(sess){
+    byId("who").textContent = sess.display || sess.username;
+    byId("where").textContent = places()[sess.placeId] ? places()[sess.placeId].name : "ตำแหน่งไม่ระบุ";
+    byId("sessStatus").textContent = `ล็อกอินจาก: ${sess.coords ? `${sess.coords.lat.toFixed(5)}, ${sess.coords.lng.toFixed(5)}` : 'unknown'}`;
+  }
+  renderTasks(); renderLog(); renderUsersSelect();
+  renderAllowedForUser(byId("assignee").value || users()[0]?.username || "");
+}
+
+byId("assignee").addEventListener("change", ()=> renderAllowedForUser(byId("assignee").value) );
+
+/* initial render */
+renderPlaceList();
+fillLocationSelect();
+renderUsersSelect();
+renderTasks();
+renderLog();
+</script>
+</body>
+</html>
